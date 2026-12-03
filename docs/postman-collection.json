@@ -1,0 +1,95 @@
+{
+  "info": {
+    "name": "Sparkle Wash Booking API",
+    "description": "Appointment booking API for a Johannesburg car wash. Set the baseUrl variable, then run the folders in order: services, availability, create, fetch, reschedule, cancel.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "bookingId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] } }
+    },
+    {
+      "name": "List services",
+      "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/services", "host": ["{{baseUrl}}"], "path": ["api", "services"] } }
+    },
+    {
+      "name": "Availability for a date",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/availability?date=2027-01-11&serviceId=standard",
+          "host": ["{{baseUrl}}"], "path": ["api", "availability"],
+          "query": [{ "key": "date", "value": "2027-01-11" }, { "key": "serviceId", "value": "standard" }]
+        }
+      }
+    },
+    {
+      "name": "Create booking",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "const body = pm.response.json();",
+          "if (body.id) { pm.collectionVariables.set('bookingId', body.id); }",
+          "pm.test('created or clearly refused', () => pm.expect([201, 400, 409]).to.include(pm.response.code));"
+        ] }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"serviceId\": \"standard\",\n  \"startsAt\": \"2027-01-11T09:00\",\n  \"customer\": { \"name\": \"Thabo Mokoena\", \"phone\": \"0712345678\" },\n  \"vehicle\": { \"registration\": \"CA 123 456\" }\n}" },
+        "url": { "raw": "{{baseUrl}}/api/bookings", "host": ["{{baseUrl}}"], "path": ["api", "bookings"] }
+      }
+    },
+    {
+      "name": "Create booking that should clash (409)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"serviceId\": \"standard\",\n  \"startsAt\": \"2027-01-11T09:00\",\n  \"customer\": { \"name\": \"Lerato Dlamini\", \"phone\": \"0823456789\" },\n  \"vehicle\": { \"registration\": \"GP 987 654\" }\n}" },
+        "url": { "raw": "{{baseUrl}}/api/bookings", "host": ["{{baseUrl}}"], "path": ["api", "bookings"] }
+      }
+    },
+    {
+      "name": "List bookings for a date",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings?date=2027-01-11",
+          "host": ["{{baseUrl}}"], "path": ["api", "bookings"],
+          "query": [{ "key": "date", "value": "2027-01-11" }]
+        }
+      }
+    },
+    {
+      "name": "Fetch one booking",
+      "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/bookings/{{bookingId}}", "host": ["{{baseUrl}}"], "path": ["api", "bookings", "{{bookingId}}"] } }
+    },
+    {
+      "name": "Reschedule booking",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"startsAt\": \"2027-01-12T10:00\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/bookings/{{bookingId}}", "host": ["{{baseUrl}}"], "path": ["api", "bookings", "{{bookingId}}"] }
+      }
+    },
+    {
+      "name": "Cancel booking",
+      "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/bookings/{{bookingId}}", "host": ["{{baseUrl}}"], "path": ["api", "bookings", "{{bookingId}}"] } }
+    },
+    {
+      "name": "Bad input (400, no stack trace)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"serviceId\": \"gold-plated\",\n  \"startsAt\": \"2027-02-31T09:00\",\n  \"customer\": { \"name\": \"\", \"phone\": \"123\" },\n  \"vehicle\": {}\n}" },
+        "url": { "raw": "{{baseUrl}}/api/bookings", "host": ["{{baseUrl}}"], "path": ["api", "bookings"] }
+      }
+    }
+  ]
+}
