@@ -1,16 +1,10 @@
 # Sparkle Wash Booking API
 
-[![CI](https://github.com/tshepisofrominnostation/sparkle-wash-booking-api/actions/workflows/ci.yml/badge.svg)](https://github.com/tshepisofrominnostation/sparkle-wash-booking-api/actions/workflows/ci.yml)
+A booking API for a car wash in Johannesburg, with a small page to book from. Customers pick a service, see the times that are actually free, then book, reschedule or cancel. The API says no when a booking can't be honoured.
 
-A REST API (and a small booking page) for a Johannesburg car wash. Customers see free times, book, reschedule and cancel. The API refuses any booking that cannot be honoured: double bookings, bookings in the past, Sundays, and washes that would run past closing.
+Built for Project 1 of the CAPACITI Demand 2 software engineering course.
 
-Built for CAPACITI Demand 2, Software Engineering, **Project 1: Appointment Booking API**.
-
-## Why this is more than "one slot, one booking"
-
-A car wash is not a salon chair. Each service has a **duration** (Express 30 min, Standard 60 min, Full Valet 120 min) and the site has **two bays**. So a double booking is an *overlap of time ranges*, and a conflict only exists when *every* bay is busy for part of the requested time. A wash ending at 10:00 and one starting at 10:00 do not collide.
-
-## Run it
+## Quick start
 
 You need Node.js 20 or newer.
 
@@ -21,7 +15,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000 for the booking page. The API is at http://localhost:3000/api.
+Then open http://localhost:3000 to book a wash, or http://localhost:3000/api for the API.
 
 Run the tests:
 
@@ -29,88 +23,82 @@ Run the tests:
 npm test
 ```
 
-### Run it with Docker
+Twenty tests, no database and no setup needed.
 
-```bash
-docker build -t sparkle-wash .
-docker run -d --name sparkle-wash -p 3000:3000 -v sparkle-data:/app/data sparkle-wash
-curl http://localhost:3000/health
-```
+## How it works
 
-The named volume keeps bookings when the container restarts. Stop it with `docker stop sparkle-wash`, read logs with `docker logs sparkle-wash`.
+There are three services: Express wash (30 minutes), Standard wash and vacuum (60), Full valet (120). The site has two bays, so two cars can be washed at the same time.
 
-### Settings
+A booking is refused when both bays are busy for part of that time, when the time has already passed, on a Sunday, or when the wash would run past 17:00. A wash that ends at 10:00 and the next one starting at 10:00 do not clash.
 
-| Variable | Default | Meaning |
+## Endpoints
+
+| Method | Path | What it does |
 |---|---|---|
-| `PORT` | `3000` | Port to listen on |
-| `DATA_FILE` | `data/bookings.json` | Where bookings are stored |
-
-## API
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/health` | Liveness check |
-| GET | `/api/services` | Services, durations, prices |
-| GET | `/api/availability?date=2027-01-11&serviceId=valet` | Free start times for a day |
-| GET | `/api/bookings?date=2027-01-11` | Bookings, optionally for one date |
-| GET | `/api/bookings/:id` | One booking |
+| GET | `/health` | Says whether the service is up |
+| GET | `/api/services` | Services, how long they take, prices |
+| GET | `/api/availability?date=2027-01-11&serviceId=valet` | Times you can actually book |
+| GET | `/api/bookings?date=2027-01-11` | All bookings, or one day's |
+| GET | `/api/bookings/:id` | A single booking |
 | POST | `/api/bookings` | Create a booking |
-| PATCH | `/api/bookings/:id` | Reschedule |
-| DELETE | `/api/bookings/:id` | Cancel |
+| PATCH | `/api/bookings/:id` | Move it to another time |
+| DELETE | `/api/bookings/:id` | Cancel it |
 
-Full detail, data model and the booking-flow diagram are in [docs/design.md](docs/design.md).
-
-### Example
+Booking a wash:
 
 ```bash
 curl -X POST http://localhost:3000/api/bookings \
   -H "Content-Type: application/json" \
-  -d '{
-    "serviceId": "standard",
-    "customer": { "name": "Thabo Mokoena", "phone": "0712345678" },
-    "vehicle": { "registration": "CA 123 456" },
-    "startsAt": "2027-01-11T09:00"
-  }'
+  -d '{"serviceId":"standard","customer":{"name":"Thabo Mokoena","phone":"0712345678"},"vehicle":{"registration":"CA 123 456"},"startsAt":"2027-01-11T09:00"}'
 ```
 
-A double booking returns `409`:
+On Windows, use `curl.exe` there. Plain `curl` in PowerShell is a different program and will not send the JSON.
+
+If both bays are taken you get a 409 with a plain message, not a crash:
 
 ```json
-{ "error": { "code": "DOUBLE_BOOKING", "message": "That time is fully booked. Every bay is taken for part of that wash. Please choose another time." } }
+{"error":{"code":"DOUBLE_BOOKING","message":"That time is fully booked. Every bay is taken for part of that wash. Please choose another time."}}
 ```
 
-Every error has the same shape, a machine-readable `code` and a human `message`. Unexpected failures return a generic 500 and never leak internals.
+## Docker
+
+```bash
+docker build -t sparkle-wash .
+docker run -d -p 3000:3000 -v sparkle-data:/app/data sparkle-wash
+```
+
+The volume keeps your bookings when the container restarts.
+
+## Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `3000` | Port to listen on |
+| `DATA_FILE` | `data/bookings.json` | Where bookings are saved |
 
 ## Project layout
 
 ```
-src/bookings.js    Pure booking rules (no Express, no files, no hidden clock)
-src/app.js         HTTP routes and error mapping
-src/store.js       JSON-file storage (atomic writes) and an in-memory twin for tests
-src/server.js      Starts the server
-public/index.html  Booking page that calls the API
-tests/             Unit and integration tests
-docs/              design.md and test-log.md
+src/bookings.js   booking rules: services, bays, clashes, validation
+src/app.js        the eight routes
+src/server.js     starts the server
+src/store.js      saves bookings to a JSON file
+public/           the booking page
+tests/            20 tests (node:test, no extra libraries)
+docs/             design notes and the test log
 ```
 
-## Quality
+## Notes
 
-- 20 automated tests (14 unit, 6 integration), recorded in [docs/test-log.md](docs/test-log.md).
-- The tests were proven to fail when the rules are deliberately broken (see the test log).
-- CI runs on every push and pull request, on Node 20 and 22, and also builds the Docker image and checks `/health`.
+- Bookings live in `data/bookings.json`, so there is nothing to install. Swapping in a database means replacing `src/store.js`.
+- Times are treated as plain local times, which is fine for one branch in one city.
+- There is no login yet. This covers the booking flow only.
 
-## Known limits
+## Docs
 
-No login yet (Project 2). JSON storage suits one server process; Project 2 moves to SQL.
+- `docs/design.md` covers the data model, the routes, and why clashes are checked as overlapping ranges.
+- `docs/test-log.md` has the test output, including where I broke the code on purpose to check the tests would catch it.
 
-## SFIA evidence
+---
 
-| Skill | Evidence |
-|---|---|
-| PROG | `src/`, this README |
-| DESN | [docs/design.md](docs/design.md) |
-| CFMG | Branches, pull requests, tag `v1.0.0`, [CHANGELOG.md](CHANGELOG.md) |
-| TEST | `tests/`, [docs/test-log.md](docs/test-log.md) |
-| SINT | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
-| SYSP | [Dockerfile](Dockerfile), the "Run it" section above |
+Tshepiso Freddy Thosago · tshepisothosago@gmail.com · [github.com/tshepisofrominnostation](https://github.com/tshepisofrominnostation)
