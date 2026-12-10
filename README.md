@@ -1,5 +1,7 @@
 # Sparkle Wash Booking API
 
+[![CI](https://github.com/tshepisofrominnostation/sparkle-wash-booking-api/actions/workflows/ci.yml/badge.svg)](https://github.com/tshepisofrominnostation/sparkle-wash-booking-api/actions/workflows/ci.yml)
+
 A booking API for a car wash in Johannesburg, with a small page to book from. Customers pick a service, see the times that are actually free, then book, reschedule or cancel. The API says no when a booking can't be honoured.
 
 Built for Project 1 of the CAPACITI Demand 2 software engineering course.

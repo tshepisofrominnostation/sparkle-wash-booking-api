@@ -56,9 +56,13 @@ I also checked the tests can fail. I broke the code three ways on purpose: disab
 
 ## SINT — Systems integration
 
-The pipeline is defined to install with `npm ci`, run the full suite on Node 20 and Node 22, and then build the Docker image and check the container answers `/health`. A failing test fails the build.
+The pipeline installs with `npm ci`, runs the full suite on Node 20 and Node 22 in parallel, then builds the Docker image and starts the container to confirm it answers `/health`. A failing test fails the build, which is what makes it useful rather than decorative.
 
-**Action before submission:** the workflow file needs to be committed to `main` at `.github/workflows/ci.yml` and the first run confirmed green. Once it is, replace this paragraph with the link to the green run and the badge in the README.
+It has caught a real defect. The first run passed on Node 22 and failed on Node 20, because the test script relied on glob expansion that only newer Node versions perform. The fix was to let the test runner discover the files itself. Both versions have been green since.
+
+- Workflow: [.github/workflows/ci.yml](../.github/workflows/ci.yml)
+- Green run, Node 20, Node 22 and Docker: [Actions](../../actions/workflows/ci.yml)
+- Badge: shown at the top of the README
 
 ## SYSP — Systems installation and deployment
 
